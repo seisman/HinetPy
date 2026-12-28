@@ -500,18 +500,15 @@ class ContinuousWaveformClient(BaseClient):
                     code, jobs[i].starttime, jobs[i].span
                 )
 
-            # 5.2. check ids
-            if not [job.id for job in jobs]:
-                logger.error("No data requested succesuflly. Skipped.")
-                return None, None
-            # check if all ids are not None
-            if not all(job.id for job in jobs):
+            # 5.2. check if all ids in this batch are not None
+            batch = jobs[j : j + 100]
+            if not all(job.id for job in batch):
                 logger.error("Fail to request some data. Skipped.")
                 return None, None
 
             # 5.3. parallel downloading
-            with ThreadPool(min(threads, len(jobs))) as p:
-                rvalue = p.map(self._download_cont_waveform, jobs)
+            with ThreadPool(min(threads, len(batch))) as p:
+                rvalue = p.map(self._download_cont_waveform, batch)
             for value in rvalue:
                 cnts.extend(value[0])
                 ch_euc.add(value[1])
